@@ -1,25 +1,4 @@
-/*
-SET 1 - RETAIL PRICE CHANGE AUDIT
 
-This single SQL file contains:
-1. Demo table setup (product_price, price_audit, rejected_price_attempts)
-2. AFTER UPDATE audit trigger using inserted/deleted (multi-row safe)
-3. INSTEAD OF UPDATE trigger that blocks prices below cost and logs attempts
-4. Single-row and multi-row test cases plus evidence queries
-
-Assumed SQL Server columns:
-product_price(ProductID, Price, CostPrice)
-*/
-
--- Use your actual database if required:
--- USE RetailDB;
--- GO
-
-/* -----------------------------------------------------------
-   1. DEMO TABLES
-   Skip table creation if your project already has equivalent
-   tables. If so, make sure the column names match the triggers.
------------------------------------------------------------ */
 
 IF OBJECT_ID('dbo.product_price', 'U') IS NULL
 BEGIN
@@ -92,18 +71,7 @@ BEGIN
 END;
 GO
 
-/* -----------------------------------------------------------
-   3. INSTEAD OF UPDATE TRIGGER
-   - Invalid rows (Price < CostPrice) are not updated.
-   - Each rejected attempt is written to rejected_price_attempts.
-   - Valid rows are passed through to the base table.
-   - The internal UPDATE performed by an INSTEAD OF trigger does
-     not recursively invoke this same INSTEAD OF trigger; the
-     AFTER UPDATE audit trigger records successful price changes.
 
-   If a multi-row statement contains both valid and invalid rows,
-   valid rows are applied and invalid rows are rejected/logged.
------------------------------------------------------------ */
 
 CREATE OR ALTER TRIGGER dbo.trg_product_price_InsteadOfUpdate
 ON dbo.product_price
@@ -155,10 +123,7 @@ BEGIN
 END;
 GO
 
-/* -----------------------------------------------------------
-   5. SINGLE-ROW UPDATE TEST
-   Product 1: valid price change (100 -> 110).
------------------------------------------------------------ */
+
 
 UPDATE dbo.product_price
 SET Price = 110.00
@@ -176,10 +141,7 @@ WHERE ProductID = 1
 ORDER BY AuditID DESC;
 GO
 
-/* -----------------------------------------------------------
-   6. MULTI-ROW UPDATE TEST
-   Products 2 and 3: both valid price changes.
------------------------------------------------------------ */
+
 
 UPDATE dbo.product_price
 SET Price = Price + 10.00
@@ -197,12 +159,6 @@ WHERE ProductID IN (2, 3)
 ORDER BY AuditID DESC;
 GO
 
-/* -----------------------------------------------------------
-   7. REJECTED PRICE TEST
-   Product 4: attempted price 200 is below cost 250.
-   The attempt should be logged and the stored price should
-   remain unchanged.
------------------------------------------------------------ */
 
 UPDATE dbo.product_price
 SET Price = 200.00
@@ -220,12 +176,7 @@ WHERE ProductID = 4
 ORDER BY RejectionID DESC;
 GO
 
-/* -----------------------------------------------------------
-   8. MULTI-ROW MIXED TEST
-   Product 1 is valid; Product 4 is invalid.
-   Product 1 should update and be audited; Product 4 should
-   remain unchanged and have a rejected-attempt log.
------------------------------------------------------------ */
+
 
 UPDATE dbo.product_price
 SET Price =
